@@ -44,6 +44,25 @@
 - Apply this direction across repositories and within a single process;
   directory layout does not define a layer.
 
+## Pragmatic generalization
+
+- When a primitive recurs across two or more modules (such as calendar cycles,
+  dimension matchers, multi-dimensional aggregation, pagination helpers, or
+  outbound event dispatch), maintain one shared lower-layer primitive and
+  validate each module's allowed subset at its boundary instead of duplicating
+  narrow per-module enums or worker loops.
+- Model orthogonal dimensions as composable inputs or structs (for example,
+  cycle plus grouping keys, or optional event-type filters on a webhook
+  subscriber) while implementing only the verified current subset. Reserve
+  low-cost seams (interfaces, struct fields, domain events) without building
+  speculative runtime machinery (distributed leases, embedded delivery
+  gateways, approval engines, local archive subsystems) before a concrete
+  caller requires it.
+- Keep core invariants and immutable facts inside the owning domain and expose
+  them through unified domain events. Delegate human delivery channels (email,
+  SMS, IM), multi-step approval workflows, and external compliance orchestration
+  to dedicated platform or external systems.
+
 ## Source and documentation language
 
 - Write source code in English: identifiers, comments, log and error messages,

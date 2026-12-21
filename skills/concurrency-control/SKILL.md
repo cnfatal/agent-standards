@@ -108,6 +108,18 @@ rather than in-process locks or check-then-act queries.
   cross-module reactions through events that wake a controller; on trigger,
   re-read authoritative state from its owner and apply changes idempotently by
   stable keys rather than accumulating non-idempotent deltas per event.
+- **Claim-first saga for external side effects.** When a workflow must invoke
+  a sibling domain or external service outside a local database transaction,
+  first create a durable `pending` claim record (unique on its external key)
+  and reserve capacity or lock the parent state inside one local transaction;
+  run the external call outside any transaction; finalize the claim or release
+  the reservation in a closing local transaction. Establishing the durable
+  claim first prevents concurrent actions (such as void/cancel or parallel
+  over-allocation) from racing with the external effect.
+- **Explicit reversal and cancellation credentials.** Reversals, refunds,
+  revocations, and cancellations require their own caller-supplied stable
+  `externalId` persisted on the reversal record so retries and downstream
+  recovery converge idempotently on one identity.
 
 ## Separating concurrency from query completeness
 

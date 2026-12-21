@@ -36,6 +36,23 @@
   branches that current behavior requires. A well-understood near-term
   direction can justify low-cost passive structure when it avoids a likely
   breaking interface change. Runtime paths and states require a current use.
+- Keep orthogonal dimensions separate and composable in inputs and models (for
+  example, `period` plus `groupBy`, or a shared `Cycle` primitive plus
+  per-module allowlist validation) instead of welding two concepts into a
+  narrow compound enum (such as `monthly-org`). Prefer semantic enums over
+  booleans when a third mode is plausible, and persist explicit routing or
+  policy fields instead of inferring intent from whether an unrelated ID is
+  present.
+- Distinguish a low-cost seam from speculative machinery: keep a passive seam
+  (interface hook, struct wrapper, or event contract) when it adds only a few
+  lines and prevents a breaking change; defer persistent collections, complex
+  state machines, background controllers, or channel gateways until a concrete
+  caller needs them.
+- Keep core invariants and immutable facts inside the owning domain and expose
+  changes through one unified outbound event mechanism with optional
+  subscriber-side event-type filtering. Delegate human notification channels
+  (email, SMS, IM), complex approval workflows, and external compliance
+  processing to dedicated external hubs.
 
 ## Mechanism and policy boundary
 
@@ -210,6 +227,43 @@
 - Give the module that owns an end-to-end invariant responsibility for its
   complete failure and consistency semantics. Entry points and subordinate
   modules must not infer global progress and independently recover the flow.
+
+## Time semantics and derived validity
+
+- Model distinct timestamps separately: business occurrence time, immutable
+  record creation time, cutoff time, and issuance or expiration time. Use each
+  for its defined role; never infer one from another or retroactively rewrite
+  closed periods using business-window timestamps.
+- Derive time-dependent eligibility (pending, active, expired, overdue) on read
+  from persisted timestamps and facts. Persist lifecycle status only for
+  explicit business actions that commit an independent result.
+- Represent instants in UTC with consistent precision and half-open intervals
+  `[start, end)`. Keep calendar timezone configuration separate from UTC
+  instants so scheduling, deduplication, and queries stay independent of
+  process timezone.
+
+## Level-triggered asynchronous controllers
+
+- Scope controller watches with database-side predicates and global indexes
+  that match only unfinished work. Never scan historical terminal records on
+  startup and filter them in memory.
+- Treat watch events and notifications as wake-up triggers rather than
+  arithmetic truth. On each trigger, re-read authoritative facts or deduplicate
+  by a stable external key instead of applying non-idempotent incremental
+  deltas.
+- Every reconcile call must land in exactly one of three branches:
+  1. Completed or inapplicable: perform zero writes and return zero requeue.
+  2. Not yet due or backoff active: perform zero writes and return the
+     remaining wait duration.
+  3. Due: execute the domain action once with a single domain-conditional
+     write and return either completion or the next wait.
+- Never write "checked" timestamps or status markers in inapplicable or not-due
+  branches, as doing so creates self-triggering watch loops.
+- Do not persist `nextAttemptTimestamp`; derive remaining wait from real
+  attempt count (`attempts`) and `lastAttemptTimestamp` so restarts honor the
+  same backoff schedule. When retry state is persisted on the resource, log
+  errors and return the computed delay rather than returning the error to the
+  workqueue.
 
 ## Domain and protocol semantics
 
