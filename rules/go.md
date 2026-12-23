@@ -102,3 +102,10 @@ models, use the `go-engineering` skill.
 - Keep short, readable declarations, literals (2–3 short fields), and call
   chains on one line; expand only when length, nesting, or comments harm
   readability.
+- Keep function return lists small (typically `(T, error)` or
+  `(T, func(), error)`). When a function would return four or more values,
+  group the result into a named struct.
+- Encapsulate resource cleanup and post-processing inside the producer as an
+  opaque, idempotent `destroy`/`cleanup` callback (for example via
+  `sync.OnceFunc`) or on the returned handle rather than returning internal
+  paths, handles, or teardown flags for callers to clean up.
