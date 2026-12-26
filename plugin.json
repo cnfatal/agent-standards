@@ -1,7 +1,7 @@
 {
   "name": "agent-standards",
   "version": "1.0.0",
-  "description": "Cross-project engineering rules (always-on discipline, language/framework glob rules) and self-contained workflow skills.",
+  "description": "Cross-project engineering rules (always-on discipline, design, and coding rules; language/framework glob rules) and specialized workflow skills.",
   "author": "cnfatal",
   "repository": "https://github.com/cnfatal/agent-standards"
 }

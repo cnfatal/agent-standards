@@ -30,15 +30,17 @@ Project-specific TypeScript conventions live in the owning repository's
   TypeScript-only type-level programming.
 - Allowed: `string`, `number`, `boolean`, `null`, `undefined`, `void`, arrays
   and tuples, object types (`interface` / `type` literal), `enum`, `class`,
-  generics, and ordinary literal values with explicit annotations.
+  generics, optional properties (`x?: T`), nullable types (`T | null` /
+  `T | undefined` for `strictNullChecks`), and ordinary literal values with
+  explicit annotations.
 - Use generics as a compiled language does: a concrete type parameter on a
   container or operation that removes real duplication, such as `List<T>` or
   `Optional<T>`. The instantiation must stay obvious at the call site; a
   generic a reader must trace through to understand its callers fails the
   comprehension test.
 - Prohibited TypeScript-only type machinery with no compiled-language
-  counterpart: union types (`A | B`), intersection types (`A & B`), conditional
-  types, mapped types, template literal types, indexed access types
+  counterpart: domain union types (`A | B`), intersection types (`A & B`),
+  conditional types, mapped types, template literal types, indexed access types
   (`T['key']`), utility types such as `Partial`, `Omit`, `Pick`, `Record`,
   `ReturnType`, and `Awaited`, `keyof` and `typeof` in type position, `as
   const`, `satisfies`, and type predicates (`x is T`).
@@ -77,19 +79,17 @@ Project-specific TypeScript conventions live in the owning repository's
 
 ## Code style
 
-- Format with the repository's configured Prettier settings. Indentation uses
-  spaces, not tabs.
+- Format with the repository's configured Prettier settings.
 - Name functions by their complete domain operation or returned concept. Avoid
   vague names such as `process`, `handle`, `fetchData`, or `getInfo` when the
   name omits the domain object or result.
 
 ## No defensive programming
 
-- Validate a domain rule once where its owner establishes the value (for
-  example, the schema at the API boundary), then trust the typed value
-  downstream. Do not add speculative null checks, optional-chaining sprinkles,
-  or `??` fallbacks once an invariant is established.
-- `?.` and `??` express contract-required absence, not defensive masking.
+- `?.` and `??` express contract-required absence, not defensive masking. Once
+  an API or module boundary schema establishes a typed value, trust it
+  downstream without sprinkling speculative null checks, optional chaining, or
+  `??` fallbacks.
 - Do not add tests solely to justify speculative defensive branches; test
   required behavior and reproduced failures.
 
@@ -102,3 +102,8 @@ Project-specific TypeScript conventions live in the owning repository's
 - Define domain types explicitly by hand; do not derive them through type
   operations such as `z.infer`. Keep the schema and the domain type
   consistent, and assert that consistency with a test.
+- Prefer a typed schema or decoder when the project already has one. With raw
+  JSON Schema, a single explicit boundary projection such as
+  `parseValue<T>(schema, value)` is the standard; keep it with the entry or
+  adapter that owns the schema-to-type pairing and do not reuse it as proof
+  for an unrelated type.

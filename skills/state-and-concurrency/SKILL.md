@@ -1,9 +1,9 @@
 ---
-name: concurrency-control
-description: Choose consistency tiers (L0-L3) and persistence concurrency patterns before adding locks, CAS, version preconditions, idempotent create, unique-key indexing, conditional writes, or resolving shared-key write contention.
+name: state-and-concurrency
+description: Operational persistence and controller patterns for L0-L3 consistency tiers, deterministic external unique keys, conditional writes, version tokens, Claim-First Sagas, watch indexes, and restart-safe backoff controllers.
 ---
 
-# Concurrency and consistency rules
+# State progression and concurrency rules
 
 Choose the lowest consistency tier that preserves the operation's required
 invariant. Default to weaker, lock-free semantics; arbitrate concurrency with
@@ -104,10 +104,9 @@ rather than in-process locks or check-then-act queries.
   payload object, clean up newly created drafts in reverse order on failure or
   conflict; absorb rare crash residue through idempotent retry or background
   cleanup.
-- **Cross-module eventual consistency: level-triggered convergence.** Drive
-  cross-module reactions through events that wake a controller; on trigger,
-  re-read authoritative state from its owner and apply changes idempotently by
-  stable keys rather than accumulating non-idempotent deltas per event.
+- **Cross-module eventual consistency**: drive cross-module reactions through
+  level-triggered controllers (see below) rather than accumulating
+  non-idempotent deltas per event.
 - **Claim-first saga for external side effects.** When a workflow must invoke
   a sibling domain or external service outside a local database transaction,
   first create a durable `pending` claim record (unique on its external key)
@@ -121,15 +120,28 @@ rather than in-process locks or check-then-act queries.
   `externalId` persisted on the reversal record so retries and downstream
   recovery converge idempotently on one identity.
 
-## Separating concurrency from query completeness
+## Controller watches, backoff, and query completeness
 
-- Incomplete scans, arbitrary `limit` caps, and missing pagination loops are
-  query-completeness defects rather than concurrency defects. Fix them with
-  indexed selectors (`fieldSelector`, `labelSelector`) and full pagination
-  instead of adding locks.
-- Distinguish stale reads from lost updates: a read path that validates expiry
-  or status on read can tolerate asynchronous cleanup (L1) even when the
-  underlying state transition requires L3.
+*(Core declarative-flow, UTC/derived-validity, and 3-branch reconcile
+principles live in `rules/design.md`; apply the concrete persistence and
+runtime mechanics below when implementing controllers.)*
+
+- **Database-side watch scoping**: scope controller watches with database-side
+  predicates and global indexes that match only unfinished work. Never scan
+  historical terminal records on startup and filter them in memory.
+- **Restart-safe backoff without `nextAttemptTimestamp`**: do not persist
+  `nextAttemptTimestamp`; derive remaining wait from real attempt count
+  (`attempts`) and `lastAttemptTimestamp` so restarts honor the same backoff
+  schedule. When retry state is persisted on the resource, log errors and
+  return the computed delay rather than returning the error to the workqueue.
+- **Separate concurrency from query completeness**: incomplete scans,
+  arbitrary `limit` caps, and missing pagination loops are query-completeness
+  defects rather than concurrency defects. Fix them with indexed selectors
+  (`fieldSelector`, `labelSelector`) and full pagination instead of adding
+  locks.
+- **Distinguish stale reads from lost updates**: a read path that validates
+  expiry or status on read can tolerate asynchronous cleanup (L1) even when
+  the underlying state transition requires L3.
 
 ## Review checklist
 

@@ -1,5 +1,39 @@
 # Global engineering discipline
 
+## Workspace guidance discovery
+
+- Before substantive work, check the current directory and each ancestor
+  directory, nearest first, for non-empty `AGENTS.md` and `AGENTS/AGENTS.md`
+  files—including directories above the current `.git` root when working in a
+  multi-repository workspace—unless the session already loaded that exact file.
+- Nearer files take precedence over farther files when they conflict. A
+  directory `AGENTS.md` overrides `AGENTS/AGENTS.md` at the same or ancestor
+  level.
+- Resolve relative links from the directory containing the file and follow each
+  reference when its stated trigger applies.
+- After context compaction, reread applicable workspace and rule files from
+  disk; treat the files on disk as authoritative over compacted summaries.
+
+## Companion rules and specialized skills
+
+- **Always-on design and coding rules**: `design.md` and `coding.md` (in the
+  same `rules/` directory as this file) apply to every design, review, and
+  implementation task. Read them directly whenever the current tool has not
+  already injected them into active instructions.
+- **Language and framework stacks**: when reading, writing, reviewing, or
+  refactoring Go, TypeScript, or React code, read and follow the sibling rule
+  file (`go.md`, `typescript.md`, `react.md`) whenever it is not already active
+  in context.
+- **Specialized workflow skills** (read and apply before acting whenever a task
+  falls in scope):
+  - `state-and-concurrency`: L0–L3 consistency tiers, durable unique keys,
+    conditional writes, version tokens, Claim-First Sagas, watch indexes, and
+    backoff controllers.
+  - `behavior-testing`: behavioral test design, independent semantic oracles,
+    executable constraints, anti-echo-tests, and regression reproduction.
+  - `documentation`: deciding where durable knowledge belongs and authoring or
+    reviewing `README.md`, `TESTING.md`, and exceptional `DESIGN.md` files.
+
 ## Requirement interpretation and professional judgment
 
 - Establish the user's goal, constraints, and intended outcome from the
@@ -28,40 +62,11 @@
 ## Security reasoning
 
 - Identify the threat, trust boundary, enforcement owner, and observable
-  security guarantee. Choose mechanisms that improve the guarantee across
-  the full data and action path.
-
-## Module layering and dependency direction
-
-- Assign every module a layer: mechanism, capability, business, or host.
-  Dependencies point downward only: host -> business -> capability ->
-  mechanism. A module must not import, name, type, or branch on a concept
-  owned by a module above it.
-- Keep shared contracts at the lower boundary and name them for the mechanism.
-  A lower module receives upper-layer data as opaque values, generic metadata,
-  or event payloads it does not interpret; when it needs upper-layer behavior,
-  invert the dependency through a callback, interface, or event.
-- Apply this direction across repositories and within a single process;
-  directory layout does not define a layer.
-
-## Pragmatic generalization
-
-- When a primitive recurs across two or more modules (such as calendar cycles,
-  dimension matchers, multi-dimensional aggregation, pagination helpers, or
-  outbound event dispatch), maintain one shared lower-layer primitive and
-  validate each module's allowed subset at its boundary instead of duplicating
-  narrow per-module enums or worker loops.
-- Model orthogonal dimensions as composable inputs or structs (for example,
-  cycle plus grouping keys, or optional event-type filters on a webhook
-  subscriber) while implementing only the verified current subset. Reserve
-  low-cost seams (interfaces, struct fields, domain events) without building
-  speculative runtime machinery (distributed leases, embedded delivery
-  gateways, approval engines, local archive subsystems) before a concrete
-  caller requires it.
-- Keep core invariants and immutable facts inside the owning domain and expose
-  them through unified domain events. Delegate human delivery channels (email,
-  SMS, IM), multi-step approval workflows, and external compliance orchestration
-  to dedicated platform or external systems.
+  security guarantee before choosing a mechanism. Choose mechanisms that
+  improve the guarantee across the full data and action path.
+- Keep shared authorization policy with one authoritative owner and enforce it
+  inside the protected operation before any effect, so every entry path
+  receives the guarantee.
 
 ## Source and documentation language
 

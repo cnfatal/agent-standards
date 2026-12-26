@@ -19,8 +19,8 @@ Follow the project's testing guidance, including `TESTING.md` when present.
   the whole guarantee. Use a higher entry point when the guarantee depends
   on adapter mapping, composition, or coordination across calls. If the
   behavior cannot be exercised through an owned interface, identify the
-  missing coverage and reassess the module shape (using the `feature-design`
-  skill) before introducing a new interface.
+  missing coverage and reassess the module shape (under `design.md`) before
+  introducing a new interface.
 - Derive expected results from the governing contract, a worked example, or
   another independent source. Assert results and effects the contract makes
   observable, such as a value returned by a subsequent read, a domain error,
