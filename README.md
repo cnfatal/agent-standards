@@ -8,17 +8,18 @@
 
 | 层级           | 目录                 | 加载机制               | 职责                                                                  |
 | -------------- | -------------------- | ---------------------- | --------------------------------------------------------------------- |
-| 常驻工程规则   | `rules/AGENTS.md`<br>`rules/design.md`<br>`rules/coding.md` | Always-on 常驻 | 总纪律与写作、完整设计思想与工作流、日常编码纪律与交付前自查          |
+| 常驻工程规则   | `rules/AGENTS.md`<br>`rules/design.md`<br>`rules/coding.md` | Always-on 常驻 | 总纪律与需求/安全判断、完整设计思想与工作流、日常编码纪律与交付前自查 |
 | 语言与框架规则 | `rules/{go,typescript,react}.md` | 按文件 `glob` 自动触发 | Go / TypeScript / React 完整编码规则（含选项、排版、检查与迁移）    |
 | 专项工作流技能 | `skills/*/SKILL.md`  | 按任务意图单跳加载     | 3 个低频专项单文件技能（并发与持久化状态、行为测试、文档边界）        |
+| 备选规范草稿   | `drafts/`            | 正式文档（按需整理）   | 存放日常随时记录的备选规范 `drafts/candidate-rules.md`，集中整理后入正式层 |
 | 项目规范       | 目标仓库 `AGENTS.md` | 工作区逐级自动发现     | 项目入口、命令、架构与业务规则                                        |
 
 ## 文件索引
 
 ### Rules (`rules/`)
 
-- [rules/AGENTS.md](./rules/AGENTS.md) — 常驻总纪律（工作区上层规范发现、伴生规则与专项技能路由、需求判断、安全推理、代码/文档语言、提交与写作风格）。
-- [rules/design.md](./rules/design.md) — 常驻设计规范（`trigger: always_on`；三句总纲、标准/复用优先、深度模块与删层检验、唯一主流程与单向数据流、四层单向依赖与机制/策略边界、务实泛化、声明式资源流/时间语义/水平触发收敛、协议/存储/序列化边界、设计工作流与 5 条审查问题）。
+- [rules/AGENTS.md](./rules/AGENTS.md) — 常驻总纪律（伴生规则与专项技能路由、备选规范捕获、需求判断、安全推理、代码/文档语言与提交规范）。
+- [rules/design.md](./rules/design.md) — 常驻设计规范（`trigger: always_on`；三句总纲、标准/复用优先、深度模块与删层检验、唯一主流程与单向数据流、**声明式设计与水平触发收敛**、四层单向依赖与机制/策略边界、务实泛化、协议/存储/序列化边界、设计工作流与 5 条审查问题）。
 - [rules/coding.md](./rules/coding.md) — 常驻编码纪律（`trigger: always_on`；先溯源复用再手写、禁止领域内防御编程与配置 schema 归一化、根因修复/构造不变量/对称生命周期/干净取消传播、语义命名与联动清理、**交付前强制三遍自查**）。
 - [rules/go.md](./rules/go.md) — Go 完整编码规则（触及 `**/*.go` / `**/go.mod` 自动触发，含导出面、包组织、依赖装配、变长选项、排版风格、完成检查与支持版本迁移）。
 - [rules/typescript.md](./rules/typescript.md) — TypeScript 编码规则与边界投影（触及 `**/*.ts` / `**/*.tsx` / `**/*.mts` / `**/*.cts` 自动触发）。
@@ -30,7 +31,11 @@
 
 - [state-and-concurrency](./skills/state-and-concurrency/SKILL.md) — L0–L3 一致性分级、确定性外部唯一键、业务条件写、版本令牌归属、Claim-First Saga、Watch 数据库索引与防自触发退避。
 - [behavior-testing](./skills/behavior-testing/SKILL.md) — 行为测试、独立语义预言机、可执行约束（反 echo-test 唯一权威）与回归复现。
-- [documentation](./skills/documentation/SKILL.md) — 代码作为权威设计记录、调用方 `README.md` 与 `TESTING.md` / `DESIGN.md` 边界。
+- [documentation](./skills/documentation/SKILL.md) — 代码作为权威设计记录、调用方 `README.md` 与 `TESTING.md` / `DESIGN.md` 边界及写作风格禁句表。
+
+### Drafts (`drafts/`)
+
+- [drafts/candidate-rules.md](./drafts/candidate-rules.md) — 日常开发中随时记录的跨项目备选规范，定期集中评审后合入 `rules/` 或 `skills/`。
 
 ## 安装方式
 

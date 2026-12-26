@@ -7,59 +7,70 @@ description: Decide where to record durable project knowledge and write or revie
 
 ## Code carries the design
 
-- Source code is the authoritative design record. `interface` declarations,
-  type definitions, handler signatures, validation schemas, tests, and concise
-  comments state the contract directly; do not keep a second contract copy in
-  Markdown.
-- Put durable design constraints in the owning code: interface types,
-  invariants enforced by handlers and tests, and comments where the reason is
-  not evident to a maintainer. Skip a separate document when code already
-  explains the behavior.
-- Do not create or maintain `DESIGN.md` by default. An existing design file
-  may remain only for high-level approach, boundaries, or decisions that code
-  comments and tests cannot carry; keep it short, link to the owning
-  interfaces and tests, and delete stale material as soon as code explains it.
-- Design documents and READMEs must not copy interface blocks, type fields,
-  field lists, route tables, or schema definitions. Link to the owning source
-  file or symbol instead; update the source `interface` and the referring docs
-  together when the contract changes.
+- Source code is the authoritative design record: interfaces, types, handler
+  signatures, schemas, tests, and concise declaration comments carry the
+  contract directly. Do not maintain a second contract copy in Markdown.
+- Never copy interface blocks, struct field tables, route tables, or schema
+  definitions into `README.md` or `DESIGN.md`; link to the owning source file
+  or symbol and update referring docs in the same change when contracts move.
+- Skip creating a separate document when code, tests, and comments already
+  express the behavior clearly.
 
-## Caller guides
+## Caller guides (`README.md`)
 
-- Write `README.md` for callers. Cover purpose, supported usage, minimal
-  configuration, guarantees, failure modes, and concrete examples. Link to
-  source interfaces when signatures are needed; keep README rules consistent
-  with code and tests.
-- Keep a `README.md` within its owning module for module-specific usage.
-  Describe neighboring modules through the input, output, guarantee, or
-  dependency direction the owner requires and name the owner of each
+- Write `README.md` for callers inside its owning repository or module:
+  purpose, supported usage, minimal configuration, guarantees, failure modes,
+  and concrete examples.
+- Describe neighboring modules by the input, output, guarantee, or dependency
+  direction the owner requires, and name the external owner of each
   cross-module guarantee.
-- When a caller-visible change affects necessary usage or guarantees, update
-  source interfaces, tests, and the owning README in the same change. README
-  material that code or tests now establish should be shortened to the
-  caller-facing rule and reference.
+- Update source interfaces, tests, and the owning `README.md` in the same
+  change whenever caller-visible behavior or guarantees change. Shorten any
+  prose now established by code or tests into a rule plus symbol reference.
 
-## Deciding what to persist
+## Exceptional `DESIGN.md` authoring
 
-- Keep rules with the narrowest owner that covers their scope. Record current,
-  durable knowledge that callers or maintainers need and that code,
-  configuration, tests, and existing documentation do not already convey.
-  Prefer updating the nearest existing document.
-- Classify an accepted requirement by its lifetime and owner. Keep
-  task-specific conclusions in the conversation or working context. Put
-  observable product contracts in code, executable tests, and caller
-  documentation where required. Put high-level rationale or a cross-module
-  boundary decision in the owning `README.md` or an exceptional short
-  `DESIGN.md`.
-- If a legacy `DESIGN.md` is present, evaluate it against the current
-  implementation separately. Move executable contracts into source
-  interfaces/tests, review differences, and delete or shorten the document
-  instead of letting it become a parallel specification.
-- Keep guides concise and current. Consolidate overlapping rules and remove
-  stale claims. Use headings where they help readers navigate.
+- Do not create `DESIGN.md` by default. Create or keep one only for durable
+  high-level boundaries, cross-module trade-offs, invariants, or architectural
+  rationale that source code and tests cannot express.
+- Write `DESIGN.md` strictly as an **implementation-independent target-state
+  specification**: state verified goals, invariants, ownership, seams,
+  observable contracts, failure semantics, and adopted decisions (plus a
+  rejected alternative's rationale only when it still constrains future
+  choices).
+- Keep `DESIGN.md` free of implementation progress, migration checklists, task
+  tracking, request chronology, restated prompts, unverified diagnoses,
+  unadopted proposals, and historical walkthroughs—git history and
+  conversations carry process context.
+- Evaluate any legacy `DESIGN.md` against current code separately: move
+  executable contracts into source interfaces and tests, reconcile drift, and
+  shrink or delete the document once code explains the contract.
 
-## Repository-wide testing guidance
+## Placement, lifecycle, and hygiene
 
-- Use a root `TESTING.md` when stable, non-obvious testing guidance shared
-  across modules needs its own document. Keep check configuration with its
-  executable owner and individual test details with their modules.
+- Record durable knowledge with the narrowest owner that covers its scope;
+  prefer updating the nearest existing document over adding a new file.
+- Use a root `TESTING.md` only when stable, non-obvious testing guidance
+  shared across modules needs a single home; keep check configuration with its
+  executable owner and module-specific test notes with their module.
+- Keep research notes, working plans, and investigation logs out of tracked
+  repository files.
+- **Rename or remove documents when their role changes**: if a document's
+  purpose shifts, rename it and update its title and references in the same
+  change; delete documents whose feature or purpose has been retired.
+- Use the project's domain vocabulary and clear headings. Consolidate
+  overlapping rules and prune stale claims whenever touching a document.
+
+## Writing style
+
+- Describe the subject, its responsibility, concrete conditions, and outcomes
+  directly. Prohibited patterns below apply in all languages; rewrite matches
+  as direct statements (quoted examples identifying a pattern stay verbatim).
+
+| Prohibited pattern                                                  | Preferred expression                                                                                                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `不……也不……`、`既不……也不……` / `neither X nor Y`                    | State the subject's responsibility and identify the owner of adjacent responsibilities. Example: `Ledger 保存分录；Financial 负责余额和退款。` |
+| `不能把 X 视为 Y`、`不得将 X 当作 Y` / `X must not be treated as Y` | Define what X establishes and the condition that establishes Y. Example: `接收成功表示报告已保存；扣款结果通过费用记录查询。`                  |
+
+- Maintain this table as the single global list, review prose against it
+  before delivery, and add newly identified prohibited patterns here.

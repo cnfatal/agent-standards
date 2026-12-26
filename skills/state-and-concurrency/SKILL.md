@@ -122,9 +122,9 @@ rather than in-process locks or check-then-act queries.
 
 ## Controller watches, backoff, and query completeness
 
-*(Core declarative-flow, UTC/derived-validity, and 3-branch reconcile
-principles live in `rules/design.md`; apply the concrete persistence and
-runtime mechanics below when implementing controllers.)*
+*(Core declarative-flow, derived-validity, and 3-branch reconcile principles
+live in `rules/design.md`; apply the concrete persistence and runtime
+mechanics below when implementing controllers.)*
 
 - **Database-side watch scoping**: scope controller watches with database-side
   predicates and global indexes that match only unfinished work. Never scan

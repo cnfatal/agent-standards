@@ -5,118 +5,108 @@ description: Everyday coding discipline covering reuse-first implementation, no 
 
 # Coding rules
 
-Apply these rules on every code change, bug fix, refactor, and code review,
-alongside `design.md` and the applicable language/framework rules.
+Apply these rules on every code change, bug fix, refactor, and review,
+alongside `design.md` and applicable language/framework rules.
 
 ## Trace and reuse before editing
 
 - Start from a real caller entry point and trace to the domain result. Read
-  the owning module's interfaces, tests, and caller `README.md` to inventory
-  affected declarations, call paths, adapters, tests, and docs before editing.
-- **Reuse existing capabilities before hand-rolling.** Check sibling
-  repositories, the standard library, and installed dependencies before
-  writing custom HTTP/OIDC clients, backoff loops, goroutine lifecycle loops
-  (prefer structured concurrency such as `errgroup`), wire codecs, or build
-  files (`Dockerfile`, `Makefile`).
-- For a bug fix, trace the symptom with a reproduction or direct evidence to
-  where the required guarantee fails and fix the cause at its owner.
-- When implementation surfaces an unresolved decision about caller-visible
-  behavior, state transitions, failure guarantees, or compatibility, settle it
-  under `design.md` before coding.
+  owning interfaces, tests, and caller `README.md` to inventory affected
+  declarations, call paths, adapters, tests, and docs—and refresh that
+  inventory whenever reshaping an interface.
+- **Reuse existing capabilities before hand-rolling**: prefer standard
+  libraries, installed dependencies, and sibling-repo patterns over custom
+  HTTP/OIDC clients, backoff loops, goroutine lifecycle loops (use structured
+  concurrency such as `errgroup`), wire codecs, or build files (`Dockerfile`,
+  `Makefile`). Before adding a new path or substantial custom logic, identify
+  the active contract or reproduced failure and the concrete capability gap in
+  existing mechanisms.
+- Trace bug symptoms via reproduction or direct evidence to where the
+  guarantee fails and fix the owner; settle any newly surfaced contract
+  decision under `design.md` before coding.
 
-## Validation and no defensive programming
+## Validation, seams, and no defensive programming
 
-- **Defensive programming inside the domain is prohibited.** Validate each
-  domain rule once where its owner establishes the value; internal functions
-  and downstream modules trust established invariants. Let programmer errors
-  and impossible internal states fail at their natural use point, then fix the
-  violating owner.
-- Prohibit speculative nil checks, input normalization, arbitrary limits,
-  copies, silent fallbacks, guessed retries, recovery branches, or redundant
-  pre-validation of errors already produced clearly by the standard library.
-  Add protective handling only when required by an explicit public contract, a
-  protocol or security boundary, or a reproduced failure.
-- A rare failure does not justify an extra path, state, or compensation step
-  when callers can retry or an existing mechanism bounds the consequence; keep
-  one path and let the failure surface.
-- At an external seam, validate only the structure, protocol, and security
-  rules that seam owns, then map to the owning domain input so external
-  representations do not leak inward.
-- **Configuration normalization**: validate external configuration with a
-  schema at the entry boundary, rejecting unknown keys and invalid types
-  before constructing runtime values. Derive one typed result from the
-  validated value instead of hand-coding repeated conditional spreads; keep
-  reading, validation, normalization, and runtime assembly separate.
+- **No defensive programming inside the domain**: validate each domain rule
+  once at the boundary that establishes the value; downstream code trusts
+  established invariants. Let programmer errors and impossible internal states
+  fail at their natural use point and fix the violating owner.
+- **No speculative protection**: prohibit speculative nil checks, input
+  normalization, arbitrary limits, copies, silent fallbacks, guessed retries,
+  or pre-validation duplicating clear standard-library errors. Add protective
+  handling only for an explicit public/protocol/security contract or a
+  reproduced failure; keep one path for rare failures when callers can retry
+  or existing mechanisms bound the impact.
+- **External seams and configuration normalization**: adapters validate only
+  their own structure, protocol, and security rules and map to domain inputs
+  so wire types stay at the seam. Validate external configuration with a
+  schema at entry (rejecting unknown keys and invalid types) and derive one
+  typed result rather than hand-coding conditional spreads; separate reading,
+  validation, normalization, and runtime assembly.
 
 ## Root-cause fixes, lifecycle, and cancellation ownership
 
-- **Fix the root cause, never the symptom.** Do not mask failures with
-  guessed retry counts, repeated polling, sleeps, timing margins, magic
-  thresholds, or branches tailored only to pass the current reproduction.
-  Every synchronization, retry, or fallback must cite the explicit invariant,
-  public contract, or protocol guarantee in a comment. When a dependency
-  cannot uphold a guarantee, narrow the capability or redesign the seam.
-- **Establish required invariants at construction.** Required identities and
-  configuration (such as a node's local host or mandatory dependencies) must
-  be validated and fixed when the object is constructed rather than patched
-  lazily during runtime calls.
-- **Enforce symmetric lifecycle ownership.** The module or scope that
-  initializes, opens, or allocates a resource owns its teardown; do not leak
-  partial initialization or teardown flags to callers.
-- **Propagate cancellation cleanly.** Blocking I/O, loops, and workers inside
-  structured concurrency (`errgroup`, scoped tasks) must respond directly to
-  context cancellation. Never patch an unresponsive routine by layering
-  redundant `defer cancel()` calls or extra watchdog goroutines on top.
+- **Fix the root cause, never the symptom**: forbid guessed retry counts,
+  polling, sleeps, timing margins, magic thresholds, or reproduction-only
+  branches. Every synchronization, retry, or fallback must cite its invariant,
+  public contract, or protocol guarantee in a comment and hold under the
+  scheduling and buffering allowed by its dependencies; narrow the capability
+  or redesign the seam when a dependency lacks the required guarantee.
+- **Constructor invariants**: validate and fix required identities and
+  configuration (e.g., local host, mandatory dependencies) at construction
+  rather than mutating missing fields lazily at runtime.
+- **Symmetric lifecycle ownership**: the scope or module that initializes,
+  opens, or allocates a resource owns its teardown in reverse dependency
+  order, cleans up partial initialization on error, and makes teardown
+  idempotent; never leak partial init or teardown flags to callers. Borrowed
+  dependencies are closed only by their original creator and must not escape
+  the owner's scope.
+- **Clean cancellation propagation**: blocking I/O, loops, and workers inside
+  structured concurrency must respond directly to context cancellation; never
+  patch unresponsive routines with redundant `defer cancel()` calls or extra
+  watchdog goroutines.
 
-## Naming and declarations
+## Naming, organization, and linked refactors
 
-- Base every name on the concept it currently owns and its caller-observable
-  semantics; use one term per concept across code, config, tests, and docs.
-  Keep internal protocol, persistence, or mechanism vocabulary inside its
+- **One term per concept**: name files, packages, config keys, commands,
+  types, and docs for their current owned concept across code, config, tests,
+  and docs; keep protocol, persistence, and mechanism vocabulary inside its
   owning adapter.
-- Name domain results by their domain concept (`Organization`), domain inputs
-  as `<Operation>Input` (`CreateOrganizationInput`), optional query/execution
-  controls as `<Operation>Options` (`ListOrganizationsOptions`), and differing
-  wire representations as `Request` / `Response`. Qualify persistence types by
-  their package namespace (`store.User`).
-- Name variables and parameters by their local role (`old`, `current`,
-  `target`, `result`, `existing`) rather than repeating a type already
-  explicit in the declaration. Keep meaningful parameter names and contract
-  comments (ordering, pagination, mutation, ownership) on every interface
-  method declaration.
-
-## Refactoring, file organization, and linked cleanup
-
-- Organize files around cohesive domain behavior. Prefer extending an existing
-  cohesive file over creating low-content helper files, and break up bloated
-  catch-all files (e.g., 500+ line managers or routers mixing distinct
+- **Layered type and role naming**: name domain results by domain concept
+  (`Organization`), domain inputs `<Op>Input`, optional controls `<Op>Options`,
+  differing wire types `Request`/`Response`, and persistence types by package
+  qualification (`store.User`). Name variables and parameters by local role
+  (`old`, `current`, `target`, `result`, `existing`) rather than repeating
+  explicit types; keep meaningful parameter names and contract comments on
+  interface methods.
+- **Cohesive files**: organize files around cohesive domain behavior—extend
+  existing cohesive files instead of creating low-content helper files, and
+  split bloated catch-all files (500+ line managers/routers mixing distinct
   responsibilities) along clear ownership seams.
-- Treat every rename or removal as a **complete semantic refactor** in the
-  same change: update all source identifiers, filenames, imports, config keys,
-  flags, tests, deployment files, and docs. Remove dead code, compatibility
-  aliases, obsolete fallbacks, unused flags, and orphaned test files; retain
-  compatibility only for an explicit active contract and isolate it inside the
-  migration boundary.
-- For multi-scenario changes, work in complete vertical slices verifiable
-  through real interfaces; when moving responsibilities first, verify
-  preserved behavior before layering new behavior on top.
+- **Complete semantic refactors and one-pass migrations**: update all
+  identifiers, filenames, imports, config keys, flags, tests, deployment
+  files, and docs in the same change for every rename, removal, or migration.
+  Complete migrations in one pass—delete dead code, transitional shims,
+  dual-run fallbacks, aliases, unused flags, and orphaned tests; keep
+  compatibility only inside an explicit migration boundary required by an
+  active contract. Work multi-scenario changes in verifiable vertical slices,
+  verifying preserved behavior after prerequisite refactors before layering
+  new behavior.
 
 ## Mandatory pre-delivery audit
 
-Before reporting any implementation or refactor complete, perform all three
-passes on the full diff alongside unchanged surrounding code:
+Before reporting any implementation or refactor complete, run three passes
+over the full diff alongside unchanged surrounding code:
 
-1. **Simplification pass**: check whether the code can be materially simpler
-   and more linear—remove shallow wrappers, redundant feature registries,
-   unnecessary supervisor/policy layers, duplicated loops, bloated functions,
-   and dead branches before the user ever has to ask.
+1. **Simplification pass**: make the flow as linear and small as possible—
+   remove shallow wrappers, redundant registries, unnecessary
+   supervisors/layers, duplicated loops, bloated functions, and dead branches
+   without waiting to be asked.
 2. **Rule-compliance pass**: audit changed files against applicable language
    rules (`go.md`, `typescript.md`, `react.md`) and global invariants (no
-   banned syntax such as function-local Go `var (...)`, no defensive
-   fallbacks, constructor invariants intact, symmetric init/teardown, clean
-   cancellation).
-3. **Verification pass**: exercise changed behavior through its normal entry
-   points (use the `behavior-testing` skill for tests and executable
-   constraints, avoiding echo tests), run canonical format, vet, lint, static
-   analysis, and test checks, and report the delivered behavior, checks run,
-   and any verification gaps.
+   defensive fallbacks, constructor invariants intact, symmetric init/teardown,
+   clean cancellation, doc/test/name alignment).
+3. **Verification pass**: exercise changed behavior through normal entry
+   points (using `behavior-testing` for tests and executable constraints,
+   avoiding echo tests), run canonical format, vet, lint, static analysis, and
+   test checks, and report delivered behavior, checks run, and any gaps.
